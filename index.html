@@ -258,6 +258,28 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .hstat .hs-sub{margin-top:6px;font-size:13.5px;font-weight:600;color:rgba(255,255,255,.82);line-height:1.55}
 .hstat .hs-sub b{color:#fff}
 .hstat a{display:inline-flex;align-items:center;gap:4px;margin-top:10px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-size:13.5px;font-weight:800;text-decoration:none}
+
+/* ===== PC·태블릿 가로(≥900px): 좁은 모바일 단을 넓게 (12-07) ===== */
+@media (min-width:900px){
+  body{background:#dde0e6}
+  .app{max-width:1180px;box-shadow:0 0 0 1px rgba(20,22,30,.04),0 24px 80px rgba(20,30,60,.10)}
+  .scr{padding:30px 56px 40px}
+  #intro,#quiz,#load{padding-left:max(56px,calc((100% - 700px)/2));padding-right:max(56px,calc((100% - 700px)/2))}
+  #result{padding-left:max(56px,calc((100% - 760px)/2));padding-right:max(56px,calc((100% - 760px)/2))}
+  #quiz .scene{font-size:30px;line-height:1.4;min-height:96px}
+  #quiz .opts{gap:14px;margin-top:26px}
+  #quiz .opt{min-height:74px;padding:16px 24px;font-size:19px}
+  #quiz .axis,#quiz .count{font-size:15px}
+  #quiz .qlogo{max-width:300px}
+  #intro .logo{width:70%;max-width:520px}
+  #intro h1{font-size:44px}
+  #intro .lead{font-size:18px}
+  .btn{font-size:19px}
+  #result .hero .radar{max-width:400px}
+  #result .hero h2{font-size:38px}
+  #result .hero .line{font-size:17px}
+}
+@media (min-width:1400px){ .app{max-width:1280px} }
 </style>
 </head>
 <body>
