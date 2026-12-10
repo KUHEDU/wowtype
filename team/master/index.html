@@ -290,13 +290,13 @@ textarea.ip{min-height:150px;resize:vertical;line-height:1.6}
   <div class="lg-in">
     <img class="lg-logo" id="lgLogo" alt="WOW together">
     <h1>WOW 마스터</h1>
-    <p class="lg-sub">모든 부서의 활동을 보고 공지를 보내요.<br>교육팀 전체 관리자만 들어올 수 있어요.</p>
-    <p class="lg-demo" id="lgDemo" hidden>샘플 화면이에요 · 사번 TEST1, 관리자 번호 1234</p>
+    <p class="lg-sub">모든 부서의 활동을 보고 공지를 보내요.<br>교육팀 부서원만 들어올 수 있어요.</p>
+    <p class="lg-demo" id="lgDemo" hidden>샘플 화면이에요 · 사번 DEMO, 비밀번호 1234</p>
     <form class="lg-f" id="lgForm" autocomplete="off">
       <label for="lgSid">사번</label>
       <input id="lgSid" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="사번">
-      <label for="lgPin">관리자 번호</label>
-      <input id="lgPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="부서 화면에서 쓰는 관리자 번호">
+      <label for="lgPin">비밀번호</label>
+      <input id="lgPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="교육팀 마스터 비밀번호">
       <p class="lg-err" id="lgErr" role="alert"></p>
       <button type="submit" class="btn" id="lgGo">들어가기</button>
     </form>
@@ -368,7 +368,7 @@ textarea.ip{min-height:150px;resize:vertical;line-height:1.6}
 <div class="toast" id="toast" role="status"></div>
 <script>
 /* ═══ WOW 부서 활동 — 마스터(교육팀) v3.15 ═══
-   입장 = 「관리자」 탭 전체 관리자('*') 사번 + 관리자 번호(부서 화면에서 만든 번호). 이 탭에서만 기억(닫으면 잊음).
+   입장(v3.15.1) = 교육팀 부서원(「부서원」 명단 교육팀 또는 「관리자」 탭 교육팀 관리자·PED) 사번 + 교육팀 공용 마스터 비밀번호. 이 탭에서만 기억(닫으면 잊음).
    보기: 이번 달 숫자 · 모든 부서 표(거르기·정렬) · 부서 자세히(코드·활동·월별 글·댓글, 글·댓글 지우기) / 공지: 모든 부서·고른 부서에 보내기·지우기 */
 const $ = id => document.getElementById(id);
 const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -400,6 +400,7 @@ function sha256(str) {
 }
 const sidOf = v => sha256('wowteam1|' + String(v).replace(/\s+/g, '').toUpperCase());
 const pinOf = v => sha256('wowpin1|' + String(v).trim());
+const mpwOf = v => sha256('wowmaster1|' + String(v).trim());   // v3.15.1 교육팀 공용 마스터 비밀번호
 const WAYS = {
   work:   { name: '일',   full: '일을 대하는 방식',   icon: 'check' },
   each:   { name: '서로', full: '서로를 대하는 방식', icon: 'smile' },
@@ -424,15 +425,15 @@ const VIEW = { tab: 'dept', filter: 'all', q: '', sort: 'idx' }, NF = { to: 'all
 
 /* ── 서버 ── */
 function api(o) {
-  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ t: IS_TEST ? 1 : 0, sid: ME && ME.sid, pin: ME && ME.pin }, o)) })
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ t: IS_TEST ? 1 : 0, sid: ME && ME.sid, mpw: ME && ME.mpw }, o)) })
     .then(r => r.json());
 }
 const AUTH = /^(denied|pin|pinbad|pinlocked|pinset)$/;
 function errMsg(e) {
-  return e === 'denied' ? '전체 관리자로 등록된 사번만 들어올 수 있어요.'
-    : e === 'pin' ? '관리자 번호를 넣어 주세요.'
-    : e === 'pinbad' ? '관리자 번호가 맞지 않아요.'
-    : e === 'pinlocked' ? '관리자 번호를 여러 번 틀려 10분 동안 잠겼어요.'
+  return e === 'denied' ? '교육팀 부서원만 들어올 수 있어요. 부서를 옮겼다면 「부서원」 명단을 확인해 주세요.'
+    : e === 'pin' ? '비밀번호를 넣어 주세요.'
+    : e === 'pinbad' ? '비밀번호가 맞지 않아요.'
+    : e === 'pinlocked' ? '비밀번호를 여러 번 틀려 10분 동안 잠겼어요. 잠시 뒤 다시 해 주세요.'
     : e === 'pinset' ? '아직 관리자 번호가 없어요. 부서 화면(사번 + 부서코드)으로 한 번 들어가 번호를 만든 뒤 다시 와 주세요.'
     : e === 'busy' ? '지금 접속이 많아요. 잠시 뒤 다시 눌러 주세요.'
     : '잠시 뒤 다시 해 주세요.';
@@ -469,8 +470,8 @@ $('lgForm').onsubmit = e => {
   const sab = $('lgSid').value.replace(/\s+/g, ''), pin = $('lgPin').value.trim();
   $('lgErr').textContent = '';
   if (!/^[A-Za-z0-9]{3,16}$/.test(sab)) { $('lgErr').textContent = '사번을 넣어 주세요.'; $('lgSid').focus(); return; }
-  if (!/^\S{4,12}$/.test(pin)) { $('lgErr').textContent = '관리자 번호(4~12자)를 넣어 주세요.'; $('lgPin').focus(); return; }
-  ME = { sid: sidOf(sab), pin: pinOf(pin) };
+  if (!/^\S{4,12}$/.test(pin)) { $('lgErr').textContent = '비밀번호(4~12자)를 넣어 주세요.'; $('lgPin').focus(); return; }
+  ME = { sid: sidOf(sab), mpw: mpwOf(pin) };
   setBusy(true);
   api({ team: 'mHome' }).then(o => {
     if (o && o.ok) { ses.set(SK, JSON.stringify(ME)); $('lgSid').value = ''; $('lgPin').value = ''; enter(o); return; }
@@ -732,7 +733,7 @@ $('lgDemo').hidden = !IS_TEST; $('topDemo').hidden = !IS_TEST;
 document.addEventListener('visibilitychange', () => { if (!document.hidden && H && !BUSY) reload(true); });
 (function restore() {
   let m = null; try { m = JSON.parse(ses.get(SK) || 'null'); } catch (e) { m = null; }
-  if (!m || !/^[a-f0-9]{64}$/.test(m.sid || '') || !/^[a-f0-9]{64}$/.test(m.pin || '')) { $('lgSid').focus(); return; }
+  if (!m || !/^[a-f0-9]{64}$/.test(m.sid || '') || !/^[a-f0-9]{64}$/.test(m.mpw || '')) { $('lgSid').focus(); return; }
   ME = m; setBusy(true);
   api({ team: 'mHome' }).then(o => { if (o && o.ok) enter(o); else { ME = null; ses.del(SK); $('lgErr').textContent = o && AUTH.test(o.error || '') ? errMsg(o.error) : ''; } })
     .catch(() => { ME = null; $('lgErr').textContent = '연결이 불안정해요. 다시 들어와 주세요.'; }).then(() => setBusy(false));
